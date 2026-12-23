@@ -1,6 +1,14 @@
 import { findSection } from "../parser";
+import { renderSection } from "../render";
+import { measureSize } from "../size";
 import { buildAutoSummary } from "../summary";
-import type { DiveNodeJSON, ParsedDocument, Section, SectionDiveNodeJSON } from "../types";
+import type {
+    ContentSize,
+    DiveNodeJSON,
+    ParsedDocument,
+    Section,
+    SectionDiveNodeJSON,
+} from "../types";
 
 /** dive コマンドのオプション。 */
 export interface DiveOptions {
@@ -86,7 +94,8 @@ function printSection(section: Section, maxLevel: number): void {
 
     const prefix = "  ".repeat(section.level - 1);
     const summaryPart = section.summary ? ` — ${section.summary}` : "";
-    console.log(`${prefix}${section.id}: ${section.title}${summaryPart}`);
+    const size = formatSize(measureSize(renderSection(section)));
+    console.log(`${prefix}${section.id}: ${section.title} ${size}${summaryPart}`);
 
     for (const child of section.children) {
         printSection(child, maxLevel);
@@ -94,8 +103,12 @@ function printSection(section: Section, maxLevel: number): void {
 }
 
 function printUnsectioned(node: Extract<DiveNodeJSON, { kind: "unsectioned" }>): void {
-    const summaryPart = node.summary ? `: ${node.summary}` : ":";
-    console.log(`${node.id}${summaryPart}`);
+    const summaryPart = node.summary ? ` — ${node.summary}` : "";
+    console.log(`${node.id}: ${formatSize(node)}${summaryPart}`);
+}
+
+function formatSize(size: ContentSize): string {
+    return `(${size.charCount} chars, ~${size.estimatedTokens} tokens)`;
 }
 
 function toJSON(section: Section, maxLevel: number): SectionDiveNodeJSON {
@@ -105,6 +118,7 @@ function toJSON(section: Section, maxLevel: number): SectionDiveNodeJSON {
         level: section.level,
         title: section.title,
         summary: section.summary,
+        ...measureSize(renderSection(section)),
         hasChildren: section.children.length > 0,
         children: section.level < maxLevel ? section.children.map((c) => toJSON(c, maxLevel)) : [],
     };
@@ -121,5 +135,6 @@ function toUnsectionedNode(
         kind: "unsectioned",
         id: "0",
         summary: buildAutoSummary(content.split("\n")),
+        ...measureSize(content),
     };
 }

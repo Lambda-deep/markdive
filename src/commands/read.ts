@@ -1,6 +1,7 @@
 import * as fs from "node:fs";
 import * as path from "node:path";
 import { buildBreadcrumb, findSection } from "../parser";
+import { renderSection } from "../render";
 import type { ParsedDocument } from "../types";
 
 /** read コマンドのオプション。 */
@@ -48,7 +49,7 @@ export function runRead(result: ParsedDocument, options: ReadOptions): void {
             printNumberedSourceLines(sourceLines ?? [], section.startLine, section.endLine);
             return;
         }
-        printSection(section);
+        console.log(renderSection(section));
         return;
     }
 
@@ -70,7 +71,7 @@ export function runRead(result: ParsedDocument, options: ReadOptions): void {
             if (printed) {
                 console.log("");
             }
-            printSection(section);
+            console.log(renderSection(section));
             printed = true;
         }
     }
@@ -111,20 +112,4 @@ function printMetadataHeader(result: ParsedDocument, pathId: string, context: st
     console.log(`  context: ${context}`);
     console.log("---");
     console.log("");
-}
-
-/** セクションとその子孫を再帰的に出力するヘルパー。 */
-function printSection(section: import("../types").Section): void {
-    const hashes = "#".repeat(section.level);
-    console.log(`${hashes} ${section.title}`);
-
-    if (section.content) {
-        console.log("");
-        console.log(section.content);
-    }
-
-    for (const child of section.children) {
-        console.log("");
-        printSection(child);
-    }
 }

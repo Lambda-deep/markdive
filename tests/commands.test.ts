@@ -2,6 +2,7 @@ import * as path from "node:path";
 import { runDive } from "../src/commands/dive";
 import { runRead } from "../src/commands/read";
 import { parseMarkdown } from "../src/parser";
+import { measureSize } from "../src/size";
 
 const fixturePath = (name: string) => path.join(__dirname, "fixtures", name);
 
@@ -82,7 +83,9 @@ describe("runDive – unsectioned content", () => {
         runDive(result, { depth: 2, json: false });
         cap.restore();
 
-        expect(cap.lines[0]).toBe("0: This text appears before any heading.");
+        expect(cap.lines[0]).toBe(
+            "0: (79 chars, ~23 tokens) — This text appears before any heading.",
+        );
         expect(cap.lines[1]).toContain("1: First Section");
     });
 
@@ -91,7 +94,9 @@ describe("runDive – unsectioned content", () => {
         runDive(result, { path: "0", depth: 2, json: false });
         cap.restore();
 
-        expect(cap.lines).toEqual(["0: This text appears before any heading."]);
+        expect(cap.lines).toEqual([
+            "0: (79 chars, ~23 tokens) — This text appears before any heading.",
+        ]);
     });
 
     test("root JSON output includes a leading unsectioned node", () => {
@@ -104,6 +109,8 @@ describe("runDive – unsectioned content", () => {
             kind: "unsectioned",
             id: "0",
             summary: "This text appears before any heading.",
+            charCount: 79,
+            estimatedTokens: 23,
         });
         expect(parsed[1].kind).toBe("section");
         expect(parsed[1].id).toBe("1");
@@ -119,7 +126,45 @@ describe("runDive – unsectioned content", () => {
             kind: "unsectioned",
             id: "0",
             summary: "This text appears before any heading.",
+            charCount: 79,
+            estimatedTokens: 23,
         });
+    });
+});
+
+describe("runDive – section size", () => {
+    const result = parseMarkdown(fixturePath("sample.md"));
+
+    /** Body that `read --path <id>` prints, without the metadata header. */
+    function readBody(id: string): string {
+        const cap = captureConsole();
+        runRead(result, { path: id });
+        cap.restore();
+        const output = cap.lines.join("\n");
+        return output.slice(output.indexOf("\n---\n\n") + "\n---\n\n".length);
+    }
+
+    test("JSON size matches the body printed by read, including hidden descendants", () => {
+        const cap = captureConsole();
+        runDive(result, { depth: 1, json: true });
+        cap.restore();
+        const [node] = JSON.parse(cap.lines.join("\n"));
+
+        expect(node.children).toHaveLength(0);
+        expect(readBody("1")).toContain("### Installation");
+        expect(node.charCount).toBe(readBody("1").length);
+        expect(node.estimatedTokens).toBe(measureSize(readBody("1")).estimatedTokens);
+    });
+
+    test("text output shows the size between title and summary", () => {
+        const cap = captureConsole();
+        runDive(result, { path: "1.1.1", depth: 1, json: false });
+        cap.restore();
+
+        const { charCount, estimatedTokens } = measureSize(readBody("1.1.1"));
+        expect(cap.lines[0]).toContain(
+            `1.1.1: Installation (${charCount} chars, ~${estimatedTokens} tokens) — `,
+        );
     });
 });
 
@@ -339,7 +384,9 @@ describe("runDive – unsectioned summary formatting", () => {
         runDive(result, { path: "0", depth: 2, json: false });
         cap.restore();
 
-        expect(cap.lines).toEqual(["0: Intro with guide link before any heading."]);
+        expect(cap.lines).toEqual([
+            "0: (70 chars, ~20 tokens) — Intro with guide link before any heading.",
+        ]);
     });
 
     test("path 0 JSON output keeps the link label only in summary", () => {
@@ -352,6 +399,8 @@ describe("runDive – unsectioned summary formatting", () => {
             kind: "unsectioned",
             id: "0",
             summary: "Intro with guide link before any heading.",
+            charCount: 70,
+            estimatedTokens: 20,
         });
     });
 });

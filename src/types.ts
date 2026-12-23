@@ -50,12 +50,21 @@ export interface ParsedDocument {
     unsectionedEndLine?: number;
 }
 
+/** `read` で出力される本文のサイズ（メタデータヘッダーは含まない）。 */
+export interface ContentSize {
+    /** 文字数（Unicodeコードポイント単位） */
+    charCount: number;
+    /** 文字種から推定したトークン数 */
+    estimatedTokens: number;
+}
+
 /**
  * セクションのJSON直列化可能な表現（循環参照となる parent を含まない）。
  */
 export type DiveNodeJSON = SectionDiveNodeJSON | UnsectionedDiveNodeJSON;
 
-export interface SectionDiveNodeJSON {
+/** サイズには、depth制限で children に含まれない子孫の本文も含む。 */
+export interface SectionDiveNodeJSON extends ContentSize {
     kind: "section";
     id: string;
     level: number;
@@ -66,7 +75,7 @@ export interface SectionDiveNodeJSON {
     children: DiveNodeJSON[];
 }
 
-export interface UnsectionedDiveNodeJSON {
+export interface UnsectionedDiveNodeJSON extends ContentSize {
     kind: "unsectioned";
     id: "0";
     summary: string;
