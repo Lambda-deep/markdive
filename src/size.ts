@@ -15,10 +15,13 @@ const TOKENS_PER_NON_ASCII_CHAR = 1.1;
 export function measureSize(text: string): ContentSize {
     let ascii = 0;
     let nonAscii = 0;
-    for (const char of text) {
-        if (char.charCodeAt(0) < 0x80) {
+    // for...of は1文字ごとに文字列を生成して遅いため、コードユニットを直接調べる。
+    for (let i = 0; i < text.length; i++) {
+        const code = text.charCodeAt(i);
+        if (code < 0x80) {
             ascii++;
-        } else {
+        } else if (code < 0xdc00 || code > 0xdfff) {
+            // サロゲートペアは上位側だけを数えて1文字とする。
             nonAscii++;
         }
     }

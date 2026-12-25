@@ -63,8 +63,8 @@ export interface ContentSize {
  */
 export type DiveNodeJSON = SectionDiveNodeJSON | UnsectionedDiveNodeJSON;
 
-/** サイズには、depth制限で children に含まれない子孫の本文も含む。 */
-export interface SectionDiveNodeJSON extends ContentSize {
+/** サイズは `--size` 指定時だけ付く。depth制限で children に含まれない子孫の本文も含む。 */
+export interface SectionDiveNodeJSON extends Partial<ContentSize> {
     kind: "section";
     id: string;
     level: number;
@@ -75,7 +75,8 @@ export interface SectionDiveNodeJSON extends ContentSize {
     children: DiveNodeJSON[];
 }
 
-export interface UnsectionedDiveNodeJSON extends ContentSize {
+/** サイズは `--size` 指定時だけ付く。 */
+export interface UnsectionedDiveNodeJSON extends Partial<ContentSize> {
     kind: "unsectioned";
     id: "0";
     summary: string;

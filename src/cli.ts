@@ -22,14 +22,18 @@ program
     .option("--json", "JSON形式で出力する", false)
     .option("--path <id>", '探索を開始するパスID（例: "0"、"2"、"1.3"）')
     .option("--depth <n>", "表示する見出しの最大深さ", "2")
-    .action((file: string, options: { json: boolean; path?: string; depth: string }) => {
-        const result = parseMarkdown(file);
-        runDive(result, {
-            depth: parseInt(options.depth, 10),
-            json: options.json,
-            path: options.path,
-        });
-    });
+    .option("--size", "readで出力される本文の文字数と推定トークン数を表示する", false)
+    .action(
+        (file: string, options: { json: boolean; path?: string; depth: string; size: boolean }) => {
+            const result = parseMarkdown(file);
+            runDive(result, {
+                depth: parseInt(options.depth, 10),
+                json: options.json,
+                path: options.path,
+                size: options.size,
+            });
+        },
+    );
 
 // ---------------------------------------------------------------------------
 // read
