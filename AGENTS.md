@@ -65,6 +65,8 @@ npx jest --watch
 | ------------------------- | ----------------------------------------------------------------- |
 | `src/types.ts`            | 共有 TypeScript 型定義（`Section`, `ParseResult`, `SectionJSON`）|
 | `src/parser.ts`           | 解析ロジック（`parseMarkdown`, `findSection`, `buildBreadcrumb`） |
+| `src/render.ts`           | セクション本文の組み立て（`read` の出力と `dive` のサイズ計算で共用） |
+| `src/size.ts`             | 文字数と推定トークン数の計算                                      |
 | `src/commands/dive.ts`    | `dive` コマンドの出力フォーマッタ（`outline`/`inspect` を統合）    |
 | `src/commands/read.ts`    | `read` コマンドの出力フォーマッタ                                 |
 | `src/cli.ts`              | Commander.js による CLI エントリーポイント                        |

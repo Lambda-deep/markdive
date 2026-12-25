@@ -32,6 +32,7 @@ npx markdive --version
 markdive dive <file>              # depth=2 で構造を表示（デフォルト）
 markdive dive <file> --depth 3   # より深い階層まで表示
 markdive dive <file> --json      # JSON形式で取得（プログラム処理に便利）
+markdive dive <file> --size      # 文字数と推定トークン数も表示
 ```
 
 **出力例:**
@@ -44,6 +45,11 @@ markdive dive <file> --json      # JSON形式で取得（プログラム処理�
 ```
 
 各行の形式: `<ID>: <タイトル> — <サマリー>`
+
+大きなファイルや、サイズが分からないファイルでは `--size` を付けてください。
+`<ID>: <タイトル> (<文字数> chars, ~<推定トークン数> tokens) — <サマリー>` の形式で、そのIDを `read --path <ID>` で読んだときの本文のサイズ（子孫セクションを含む）が表示されます。
+大きいセクションは `dive --path <ID> --size` で子セクションを調べて、必要なものだけを読みます。
+`--json` と併用すると `charCount` と `estimatedTokens` で取得できます。トークン数は目安で、実際の値とは差があります。
 
 ### ステップ 2 — 気になるセクションを掘り下げる（`dive --path`）
 

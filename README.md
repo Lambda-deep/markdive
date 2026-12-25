@@ -50,6 +50,9 @@ markdive dive README.md --path 1.2 --depth 2
 # JSON出力
 markdive dive README.md --json
 markdive dive README.md --path 1 --depth 1 --json
+
+# セクションごとの文字数と推定トークン数を表示
+markdive dive README.md --size
 ```
 
 **オプション:**
@@ -59,6 +62,7 @@ markdive dive README.md --path 1 --depth 1 --json
 | `--depth <n>` | `2` | 探索する深さ |
 | `--path <id>` | なし | 探索起点のパスID（`0` は見出し未所属本文） |
 | `--json` | `false` | JSON形式で出力する |
+| `--size` | `false` | 文字数と推定トークン数を表示する |
 
 `--path` を指定した場合、`--depth` は「起点からの相対深さ」として扱われます。
 
@@ -174,6 +178,24 @@ $ markdive dive spec.md --path 0 --json
   "summary": "Intro text before the first heading."
 }
 ```
+
+**出力例（`--size`）:**
+
+```
+$ markdive dive spec.md --size
+1: Project Overview (3480 chars, ~995 tokens) — High-level introduction to the project
+  1.1: Getting Started (1620 chars, ~463 tokens) — How to install and run
+  1.2: Usage (1750 chars, ~500 tokens) — Basic usage instructions.
+2: API Reference (9100 chars, ~2600 tokens) — The complete API reference.
+  2.1: Methods (7700 chars, ~2200 tokens) — List of available methods.
+```
+
+`--size` を指定すると、各IDを `read --path <id>` で読んだときに出力される本文のサイズを表示します。`read` する前に、読む量を判断できます。
+
+- 子孫セクションの本文を含みます。`--depth` の制限で表示されない子孫も含みます
+- `read` のメタデータヘッダーと、`--number` で付く行番号は含みません
+- トークン数は、ASCII文字を3.5文字で1トークン、それ以外の文字を1文字で1.1トークンとして計算した目安です。実際の値はモデルや文書の内容によって変わります
+- `--json` と併用すると、各ノードに `charCount` と `estimatedTokens` が追加されます
 
 ### `read <file> [--path <id>] [--number]`
 

@@ -2,6 +2,7 @@ import * as path from "node:path";
 import { runDive } from "../src/commands/dive";
 import { runRead } from "../src/commands/read";
 import { parseMarkdown } from "../src/parser";
+import { measureSize } from "../src/size";
 
 const fixturePath = (name: string) => path.join(__dirname, "fixtures", name);
 
@@ -119,6 +120,82 @@ describe("runDive – unsectioned content", () => {
             kind: "unsectioned",
             id: "0",
             summary: "This text appears before any heading.",
+        });
+    });
+});
+
+describe("runDive – section size", () => {
+    const result = parseMarkdown(fixturePath("sample.md"));
+    const presection = parseMarkdown(fixturePath("presection.md"));
+
+    /** Body that `read --path <id>` prints, without the metadata header. */
+    function readBody(id: string): string {
+        const cap = captureConsole();
+        runRead(result, { path: id });
+        cap.restore();
+        const output = cap.lines.join("\n");
+        return output.slice(output.indexOf("\n---\n\n") + "\n---\n\n".length);
+    }
+
+    test("size is omitted from text and JSON output by default", () => {
+        const cap = captureConsole();
+        runDive(result, { depth: 2, json: false });
+        runDive(result, { depth: 2, json: true });
+        cap.restore();
+        const output = cap.lines.join("\n");
+        expect(output).not.toContain("tokens)");
+        expect(output).not.toContain("charCount");
+        expect(output).not.toContain("estimatedTokens");
+    });
+
+    test("JSON size matches the body printed by read, including hidden descendants", () => {
+        const cap = captureConsole();
+        runDive(result, { depth: 1, json: true, size: true });
+        cap.restore();
+        const [node] = JSON.parse(cap.lines.join("\n"));
+
+        expect(node.children).toHaveLength(0);
+        expect(readBody("1")).toContain("### Installation");
+        expect(node.charCount).toBe(readBody("1").length);
+        expect(node.estimatedTokens).toBe(measureSize(readBody("1")).estimatedTokens);
+    });
+
+    test("text output shows the size on parents and children between title and summary", () => {
+        const cap = captureConsole();
+        runDive(result, { path: "1.1", depth: 1, json: false, size: true });
+        cap.restore();
+
+        const parent = measureSize(readBody("1.1"));
+        const child = measureSize(readBody("1.1.1"));
+        expect(cap.lines[0]).toContain(
+            `1.1: Getting Started (${parent.charCount} chars, ~${parent.estimatedTokens} tokens) — `,
+        );
+        expect(cap.lines[1]).toContain(
+            `1.1.1: Installation (${child.charCount} chars, ~${child.estimatedTokens} tokens) — `,
+        );
+    });
+
+    test("path 0 text output shows the size before the summary", () => {
+        const cap = captureConsole();
+        runDive(presection, { path: "0", depth: 2, json: false, size: true });
+        cap.restore();
+
+        expect(cap.lines).toEqual([
+            "0: (79 chars, ~23 tokens) — This text appears before any heading.",
+        ]);
+    });
+
+    test("path 0 JSON output includes the size", () => {
+        const cap = captureConsole();
+        runDive(presection, { path: "0", depth: 2, json: true, size: true });
+        cap.restore();
+
+        expect(JSON.parse(cap.lines.join("\n"))).toEqual({
+            kind: "unsectioned",
+            id: "0",
+            summary: "This text appears before any heading.",
+            charCount: 79,
+            estimatedTokens: 23,
         });
     });
 });
